@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>👩‍🏫 老師儀表板 — 學習冒險基地</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0e14;--s1:#141820;--s2:#1b2130;--s3:#222a3c;
+  --b0:rgba(255,255,255,0.06);--b1:rgba(255,255,255,0.11);--b2:rgba(255,255,255,0.18);
+  --t1:#dde1f0;--t2:#7a83a0;--t3:#404a65;
+  --blue:#4f8ef7;--blue-bg:rgba(79,142,247,0.1);--blue-b:rgba(79,142,247,0.25);
+  --green:#3ec98e;--green-bg:rgba(62,201,142,0.1);--green-b:rgba(62,201,142,0.25);
+  --amber:#d4943a;--amber-bg:rgba(212,148,58,0.1);--amber-b:rgba(212,148,58,0.25);
+  --red:#e05555;--red-bg:rgba(224,85,85,0.08);
+  --purple:#9b6ef3;--purple-bg:rgba(155,110,243,0.1);
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--t1);min-height:100vh;display:grid;grid-template-columns:220px 1fr;grid-template-rows:56px 1fr;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,0.01) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.01) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;}
+
+/* TOP BAR */
+.topbar{grid-column:1/-1;background:rgba(12,14,20,0.96);border-bottom:1px solid var(--b0);display:flex;align-items:center;padding:0 1.5rem;gap:1rem;position:sticky;top:0;z-index:50;}
+.topbar-logo{display:flex;align-items:center;gap:0.6rem;}
+.logo-icon{width:30px;height:30px;background:linear-gradient(135deg,#4f8ef7,#9b6ef3);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.9rem;}
+.topbar-name{font-family:'Noto Serif TC',serif;font-size:0.88rem;font-weight:700;}
+.topbar-sep{width:1px;height:20px;background:var(--b1);}
+.topbar-label{font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;color:var(--t3);}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:0.75rem;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.live-text{font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--green);}
+.student-portal-link{font-size:0.7rem;color:var(--t3);text-decoration:none;border:1px solid var(--b1);padding:0.25rem 0.65rem;border-radius:100px;transition:all 0.18s;}
+.student-portal-link:hover{border-color:var(--blue);color:var(--blue);}
+
+/* SIDEBAR */
+.sidebar{background:var(--s1);border-right:1px solid var(--b0);padding:1.25rem 0;overflow-y:auto;}
+.sidebar-section{margin-bottom:1.5rem;}
+.sidebar-label{font-family:'Space Mono',monospace;font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--t3);padding:0 1.1rem;margin-bottom:0.5rem;}
+.sidebar-item{display:flex;align-items:center;gap:0.6rem;padding:0.5rem 1.1rem;cursor:pointer;font-size:0.78rem;color:var(--t2);transition:all 0.18s;border-left:2px solid transparent;}
+.sidebar-item:hover{color:var(--t1);background:var(--b0);}
+.sidebar-item.active{color:var(--t1);background:var(--blue-bg);border-left-color:var(--blue);}
+.sidebar-item .icon{width:22px;text-align:center;font-size:0.85rem;flex-shrink:0;}
+.sidebar-badge{margin-left:auto;font-family:'Space Mono',monospace;font-size:0.55rem;padding:0.1rem 0.4rem;border-radius:100px;background:var(--b1);color:var(--t3);}
+
+/* MAIN CONTENT */
+.main{overflow-y:auto;padding:1.5rem;}
+
+/* VIEWS */
+.view{display:none;}
+.view.active{display:block;}
+
+/* ── OVERVIEW ── */
+.metric-row{display:grid;grid-template-columns:repeat(4,1fr);gap:0.85rem;margin-bottom:1.5rem;}
+.metric{background:var(--s1);border:1px solid var(--b0);border-radius:var(--r);padding:1.1rem 1.25rem;}
+.metric .n{font-family:'Space Mono',monospace;font-size:1.6rem;font-weight:700;line-height:1;}
+.metric .l{font-size:0.65rem;color:var(--t3);margin-top:6px;letter-spacing:0.05em;}
+.metric .trend{font-size:0.62rem;margin-top:4px;}
+.metric .trend.up{color:var(--green);}
+.metric .trend.warn{color:var(--amber);}
+
+/* Activity feed */
+.two-col{display:grid;grid-template-columns:1fr 340px;gap:1rem;margin-bottom:1rem;}
+.panel-card{background:var(--s1);border:1px solid var(--b0);border-radius:var(--r);padding:1.25rem;}
+.panel-hdr{font-size:0.72rem;font-weight:600;color:var(--t2);margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;}
+.panel-hdr span{font-size:0.6rem;color:var(--t3);}
+
+/* Progress table */
+.prog-table{width:100%;border-collapse:collapse;}
+.prog-table th{font-family:'Space Mono',monospace;font-size:0.58rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--t3);text-align:left;padding:0.4rem 0.6rem;border-bottom:1px solid var(--b0);}
+.prog-table td{padding:0.55rem 0.6rem;font-size:0.75rem;border-bottom:1px solid var(--b0);vertical-align:middle;}
+.prog-table tr:last-child td{border-bottom:none;}
+.prog-table tr:hover td{background:var(--s2);}
+.student-name{font-weight:500;}
+.grade-chip{font-size:0.58rem;font-family:'Space Mono',monospace;padding:0.1rem 0.4rem;border-radius:100px;background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-b);}
+.mini-bars{display:flex;gap:3px;align-items:center;}
+.mini-bar{width:28px;height:5px;border-radius:2px;background:var(--b0);}
+.mini-bar.math{background:var(--green);}
+.mini-bar.eng{background:var(--blue);}
+.mini-bar.chi{background:var(--amber);}
+.mini-bar.det{background:var(--purple);}
+.mini-bar.none{background:var(--b1);}
+.status-dot{width:7px;height:7px;border-radius:50%;display:inline-block;}
+.status-dot.active{background:var(--green);}
+.status-dot.idle{background:var(--amber);}
+.status-dot.offline{background:var(--b2);}
+.action-link{font-size:0.65rem;color:var(--blue);cursor:pointer;text-decoration:none;}
+.action-link:hover{text-decoration:underline;}
+
+/* Activity list */
+.activity-item{display:flex;gap:0.75rem;padding:0.6rem 0;border-bottom:1px solid var(--b0);align-items:flex-start;}
+.activity-item:last-child{border-bottom:none;}
+.act-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;flex-shrink:0;background:var(--s2);}
+.act-text{font-size:0.72rem;color:var(--t2);line-height:1.5;}
+.act-text strong{color:var(--t1);}
+.act-time{font-family:'Space Mono',monospace;font-size:0.58rem;color:var(--t3);margin-top:2px;}
+
+/* ── ASSIGN VIEW ── */
+.assign-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.assign-card{background:var(--s1);border:1px solid var(--b0);border-radius:var(--r);padding:1.25rem;display:flex;flex-direction:column;gap:0.75rem;}
+.assign-top{display:flex;align-items:flex-start;justify-content:space-between;gap:0.5rem;}
+.assign-emoji{font-size:1.2rem;}
+.assign-subject{font-size:0.58rem;font-family:'Space Mono',monospace;padding:0.12rem 0.4rem;border-radius:100px;border:1px solid;}
+.assign-title{font-size:0.85rem;font-weight:500;}
+.assign-desc{font-size:0.7rem;color:var(--t2);line-height:1.6;}
+.assign-meta{display:flex;gap:0.5rem;flex-wrap:wrap;}
+.assign-tag{font-size:0.58rem;padding:0.1rem 0.4rem;border-radius:100px;background:var(--b0);color:var(--t3);}
+.assign-footer{display:flex;align-items:center;gap:0.5rem;margin-top:auto;}
+.assign-url{font-family:'Space Mono',monospace;font-size:0.58rem;color:var(--t3);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.copy-btn{font-size:0.65rem;padding:0.25rem 0.55rem;border-radius:8px;border:1px solid var(--b1);background:transparent;color:var(--t2);cursor:pointer;transition:all 0.18s;white-space:nowrap;}
+.copy-btn:hover{border-color:var(--blue);color:var(--blue);}
+.copy-btn.copied{border-color:var(--green);color:var(--green);}
+
+/* Subject filter bar */
+.filter-bar{display:flex;gap:0.5rem;margin-bottom:1.25rem;flex-wrap:wrap;}
+.filter-chip{font-size:0.7rem;padding:0.3rem 0.75rem;border-radius:100px;border:1px solid var(--b1);background:transparent;color:var(--t2);cursor:pointer;transition:all 0.18s;}
+.filter-chip:hover{border-color:var(--b2);color:var(--t1);}
+.filter-chip.active{border-color:var(--blue);background:var(--blue-bg);color:var(--blue);}
+
+/* ── STUDENT DETAIL VIEW ── */
+.stu-header{background:var(--s1);border:1px solid var(--b0);border-radius:var(--r);padding:1.25rem;margin-bottom:1rem;display:flex;gap:1.25rem;align-items:flex-start;}
+.stu-avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;background:var(--s2);flex-shrink:0;}
+.stu-name{font-family:'Noto Serif TC',serif;font-size:1rem;font-weight:600;}
+.stu-meta{font-size:0.68rem;color:var(--t3);margin-top:3px;font-family:'Space Mono',monospace;}
+.subject-prog-list{display:flex;flex-direction:column;gap:0.75rem;}
+.sp-row{background:var(--s1);border:1px solid var(--b0);border-radius:var(--r);padding:1rem 1.25rem;}
+.sp-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.65rem;}
+.sp-name{font-size:0.78rem;font-weight:500;}
+.sp-pct{font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--t2);}
+.bar-wrap{height:6px;background:var(--b0);border-radius:3px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;}
+.resource-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:0.65rem;}
+.r-pill{font-size:0.62rem;padding:0.15rem 0.5rem;border-radius:100px;border:1px solid;display:inline-flex;align-items:center;gap:3px;}
+.r-pill.done{border-color:var(--green-b);color:var(--green);background:var(--green-bg);}
+.r-pill.todo{border-color:var(--b1);color:var(--t3);background:transparent;}
+
+/* Page title */
+.page-title{font-family:'Noto Serif TC',serif;font-size:1rem;font-weight:600;margin-bottom:1.25rem;display:flex;align-items:center;gap:0.6rem;}
+.page-title .back-btn{font-size:0.68rem;color:var(--t3);cursor:pointer;font-family:'Noto Sans TC',sans-serif;font-weight:400;}
+.page-title .back-btn:hover{color:var(--blue);}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--b1);border-radius:3px;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.view.active > *{animation:fadeUp 0.3s ease both;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="logo-icon">👩‍🏫</div>
+    <span class="topbar-name">老師儀表板</span>
+  </div>
+  <div class="topbar-sep"></div>
+  <span class="topbar-label">TEACHER DASHBOARD · 學習冒險基地</span>
+  <div class="topbar-right">
+    <div class="live-dot"></div>
+    <span class="live-text">即時監控中</span>
+    <a class="student-portal-link" href="student-portal.html" target="_blank">學生入口 ↗</a>
+  </div>
+</div>
+
+<div class="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-label">主選單</div>
+    <div class="sidebar-item active" onclick="switchView('overview',this)"><span class="icon">📊</span>總覽儀表板<span class="sidebar-badge">即時</span></div>
+    <div class="sidebar-item" onclick="switchView('students',this)"><span class="icon">👥</span>學生進度<span class="sidebar-badge">12人</span></div>
+    <div class="sidebar-item" onclick="switchView('assign',this)"><span class="icon">📋</span>指派任務</div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">科目快速跳轉</div>
+    <div class="sidebar-item" onclick="switchView('assign',this);filterSubject('math')"><span class="icon">➕</span>數學資源</div>
+    <div class="sidebar-item" onclick="switchView('assign',this);filterSubject('eng')"><span class="icon">📘</span>英文資源</div>
+    <div class="sidebar-item" onclick="switchView('assign',this);filterSubject('chi')"><span class="icon">📖</span>國語文資源</div>
+    <div class="sidebar-item" onclick="switchView('assign',this);filterSubject('det')"><span class="icon">🕵️</span>偵探任務</div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">外部工具</div>
+    <div class="sidebar-item" onclick="window.open('https://sentence-builder-production.up.railway.app/teacher.html','_blank')"><span class="icon">🧩</span>Sentence Builder</div>
+    <div class="sidebar-item" onclick="window.open('https://qian0307.github.io/addtion-subtraction-question/','_blank')"><span class="icon">🏆</span>數學排行榜</div>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ── OVERVIEW ── -->
+<div class="view active" id="view-overview">
+  <div class="metric-row">
+    <div class="metric">
+      <div class="n" style="color:var(--blue)">12</div>
+      <div class="l">STUDENTS TRACKED</div>
+      <div class="trend up">↑ 本週新增 2 人</div>
+    </div>
+    <div class="metric">
+      <div class="n" style="color:var(--green)">20</div>
+      <div class="l">LEARNING RESOURCES</div>
+      <div class="trend up">↑ 新增案件 #006</div>
+    </div>
+    <div class="metric">
+      <div class="n" style="color:var(--amber)">4</div>
+      <div class="l">需要關注的學生</div>
+      <div class="trend warn">⚠ 超過 3 天未登入</div>
+    </div>
+    <div class="metric">
+      <div class="n" style="color:var(--purple)">67%</div>
+      <div class="l">平均完成率</div>
+      <div class="trend up">↑ 較上週 +5%</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="panel-card">
+      <div class="panel-hdr">學生進度總覽 <span onclick="switchView('students',document.querySelector('.sidebar-item:nth-child(2)'))"><a class="action-link">查看全部 →</a></span></div>
+      <table class="prog-table">
+        <thead>
+          <tr>
+            <th>學生</th>
+            <th>年級</th>
+            <th>科目進度</th>
+            <th>狀態</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="student-name">小明</span></td>
+            <td><span class="grade-chip">小三</span></td>
+            <td><div class="mini-bars"><div class="mini-bar math" title="數學"></div><div class="mini-bar eng" title="英文"></div><div class="mini-bar chi none"></div><div class="mini-bar det none"></div></div></td>
+            <td><span class="status-dot active"></span></td>
+            <td><a class="action-link" onclick="showStudent('小明','小三')">詳情</a></td>
+          </tr>
+          <tr>
+            <td><span class="student-name">小華</span></td>
+            <td><span class="grade-chip">小五</span></td>
+            <td><div class="mini-bars"><div class="mini-bar math"></div><div class="mini-bar eng"></div><div class="mini-bar chi"></div><div class="mini-bar det"></div></div></td>
+            <td><span class="status-dot active"></span></td>
+            <td><a class="action-link" onclick="showStudent('小華','小五')">詳情</a></td>
+          </tr>
+          <tr>
+            <td><span class="student-name">小玲</span></td>
+            <td><span class="grade-chip">小二</span></td>
+            <td><div class="mini-bars"><div class="mini-bar math none"></div><div class="mini-bar eng"></div><div class="mini-bar chi"></div><div class="mini-bar det none"></div></div></td>
+            <td><span class="status-dot idle"></span></td>
+            <td><a class="action-link" onclick="showStudent('小玲','小二')">詳情</a></td>
+          </tr>
+          <tr>
+            <td><span class="student-name">阿智</span></td>
+            <td><span class="grade-chip">小四</span></td>
+            <td><div class="mini-bars"><div class="mini-bar math"></div><div class="mini-bar eng none"></div><div class="mini-bar chi none"></div><div class="mini-bar det none"></div></div></td>
+            <td><span class="status-dot offline"></span></td>
+            <td><a class="action-link" onclick="showStudent('阿智','小四')">詳情</a></td>
+          </tr>
+          <tr>
+            <td><span class="student-name">小安</span></td>
+            <td><span class="grade-chip">小六</span></td>
+            <td><div class="mini-bars"><div class="mini-bar math"></div><div class="mini-bar eng"></div><div class="mini-bar chi"></div><div class="mini-bar det"></div></div></td>
+            <td><span class="status-dot active"></span></td>
+            <td><a class="action-link" onclick="showStudent('小安','小六')">詳情</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-hdr">最近活動</div>
+      <div class="activity-item">
+        <div class="act-icon">⚔️</div>
+        <div>
+          <div class="act-text"><strong>小華</strong> 完成了 Math RPG Arithmia 加法森林</div>
+          <div class="act-time">5 分鐘前</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="act-icon">🕵️</div>
+        <div>
+          <div class="act-text"><strong>小安</strong> 提交了偵探社案件 #006 裁決報告</div>
+          <div class="act-time">12 分鐘前</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="act-icon">🔢</div>
+        <div>
+          <div class="act-text"><strong>小明</strong> 在加減法挑戰賽創下個人最佳紀錄</div>
+          <div class="act-time">28 分鐘前</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="act-icon">📖</div>
+        <div>
+          <div class="act-text"><strong>小玲</strong> 開始了文字魔法學院的聽寫關卡</div>
+          <div class="act-time">1 小時前</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="act-icon">⚠️</div>
+        <div>
+          <div class="act-text" style="color:var(--amber)"><strong>阿智</strong> 已超過 4 天未有學習記錄</div>
+          <div class="act-time">系統提示</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-card" style="margin-bottom:1rem;">
+    <div class="panel-hdr">需要特別關注 ⚠️</div>
+    <table class="prog-table">
+      <thead><tr><th>學生</th><th>問題</th><th>建議行動</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="student-name">阿智</span> <span class="grade-chip">小四</span></td>
+          <td style="font-size:0.72rem;color:var(--amber)">4 天未登入</td>
+          <td><a class="action-link">發送提醒連結 →</a></td>
+        </tr>
+        <tr>
+          <td><span class="student-name">小玲</span> <span class="grade-chip">小二</span></td>
+          <td style="font-size:0.72rem;color:var(--amber)">國語文進度為 0</td>
+          <td><a class="action-link" onclick="switchView('assign',this)">指派國語文任務 →</a></td>
+        </tr>
+        <tr>
+          <td><span class="student-name">小明</span> <span class="grade-chip">小三</span></td>
+          <td style="font-size:0.72rem;color:var(--amber)">英文僅完成 1 項</td>
+          <td><a class="action-link" onclick="switchView('assign',this)">推薦 Number Quest →</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── STUDENTS ── -->
+<div class="view" id="view-students">
+  <div class="page-title">👥 學生進度管理</div>
+  <div class="panel-card">
+    <table class="prog-table">
+      <thead>
+        <tr>
+          <th>學生</th><th>年級</th><th>數學</th><th>英文</th><th>國語文</th><th>偵探</th><th>上次登入</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="student-name">小明</span></td><td><span class="grade-chip">小三</span></td>
+          <td style="color:var(--green);font-size:0.72rem">3/5</td><td style="color:var(--blue);font-size:0.72rem">2/7</td><td style="color:var(--t3);font-size:0.72rem">0/5</td><td style="color:var(--t3);font-size:0.72rem">—</td>
+          <td style="font-size:0.68rem;color:var(--t2)">5分鐘前</td><td><a class="action-link" onclick="showStudent('小明','小三')">詳情</a></td></tr>
+        <tr><td><span class="student-name">小華</span></td><td><span class="grade-chip">小五</span></td>
+          <td style="color:var(--green);font-size:0.72rem">5/5</td><td style="color:var(--blue);font-size:0.72rem">6/7</td><td style="color:var(--amber);font-size:0.72rem">3/5</td><td style="color:var(--purple);font-size:0.72rem">2/2</td>
+          <td style="font-size:0.68rem;color:var(--t2)">10分鐘前</td><td><a class="action-link" onclick="showStudent('小華','小五')">詳情</a></td></tr>
+        <tr><td><span class="student-name">小玲</span></td><td><span class="grade-chip">小二</span></td>
+          <td style="color:var(--green);font-size:0.72rem">2/3</td><td style="color:var(--blue);font-size:0.72rem">3/4</td><td style="color:var(--t3);font-size:0.72rem">0/4</td><td style="color:var(--t3);font-size:0.72rem">—</td>
+          <td style="font-size:0.68rem;color:var(--amber)">2天前</td><td><a class="action-link" onclick="showStudent('小玲','小二')">詳情</a></td></tr>
+        <tr><td><span class="student-name">阿智</span></td><td><span class="grade-chip">小四</span></td>
+          <td style="color:var(--green);font-size:0.72rem">2/4</td><td style="color:var(--t3);font-size:0.72rem">0/5</td><td style="color:var(--t3);font-size:0.72rem">0/5</td><td style="color:var(--t3);font-size:0.72rem">—</td>
+          <td style="font-size:0.68rem;color:var(--red)">4天前</td><td><a class="action-link" onclick="showStudent('阿智','小四')">詳情</a></td></tr>
+        <tr><td><span class="student-name">小安</span></td><td><span class="grade-chip">小六</span></td>
+          <td style="color:var(--green);font-size:0.72rem">5/5</td><td style="color:var(--blue);font-size:0.72rem">7/7</td><td style="color:var(--amber);font-size:0.72rem">5/5</td><td style="color:var(--purple);font-size:0.72rem">2/2</td>
+          <td style="font-size:0.68fn;color:var(--t2)">剛才</td><td><a class="action-link" onclick="showStudent('小安','小六')">詳情</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── STUDENT DETAIL ── -->
+<div class="view" id="view-student-detail">
+  <div class="page-title"><span class="back-btn" onclick="switchView('students',null)">← 返回</span> &nbsp; 學生詳細進度</div>
+  <div class="stu-header">
+    <div class="stu-avatar" id="stu-avatar">😊</div>
+    <div>
+      <div class="stu-name" id="stu-name">—</div>
+      <div class="stu-meta" id="stu-meta">—</div>
+    </div>
+  </div>
+  <div class="subject-prog-list">
+    <div class="sp-row">
+      <div class="sp-hdr"><span class="sp-name">➕ 數學</span><span class="sp-pct" id="math-pct">—</span></div>
+      <div class="bar-wrap"><div class="bar-fill" id="math-bar" style="background:var(--green);width:0%"></div></div>
+      <div class="resource-pills" id="math-pills"></div>
+    </div>
+    <div class="sp-row">
+      <div class="sp-hdr"><span class="sp-name">📘 英文</span><span class="sp-pct" id="eng-pct">—</span></div>
+      <div class="bar-wrap"><div class="bar-fill" id="eng-bar" style="background:var(--blue);width:0%"></div></div>
+      <div class="resource-pills" id="eng-pills"></div>
+    </div>
+    <div class="sp-row">
+      <div class="sp-hdr"><span class="sp-name">📖 國語文</span><span class="sp-pct" id="chi-pct">—</span></div>
+      <div class="bar-wrap"><div class="bar-fill" id="chi-bar" style="background:var(--amber);width:0%"></div></div>
+      <div class="resource-pills" id="chi-pills"></div>
+    </div>
+    <div class="sp-row">
+      <div class="sp-hdr"><span class="sp-name">🕵️ 偵探推理</span><span class="sp-pct" id="det-pct">—</span></div>
+      <div class="bar-wrap"><div class="bar-fill" id="det-bar" style="background:var(--purple);width:0%"></div></div>
+      <div class="resource-pills" id="det-pills"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ASSIGN ── -->
+<div class="view" id="view-assign">
+  <div class="page-title">📋 指派學習任務</div>
+  <p style="font-size:0.75rem;color:var(--t2);margin-bottom:1rem;line-height:1.65;">複製資源連結後，貼到 Google Classroom、LINE 家長群或直接給學生掃 QR code。每個資源旁邊的標籤顯示適合的年級。</p>
+  <div class="filter-bar">
+    <button class="filter-chip active" data-f="all" onclick="filterSubjectUI('all',this)">全部</button>
+    <button class="filter-chip" data-f="math" onclick="filterSubjectUI('math',this)">➕ 數學</button>
+    <button class="filter-chip" data-f="eng" onclick="filterSubjectUI('eng',this)">📘 英文</button>
+    <button class="filter-chip" data-f="chi" onclick="filterSubjectUI('chi',this)">📖 國語文</button>
+    <button class="filter-chip" data-f="det" onclick="filterSubjectUI('det',this)">🕵️ 偵探</button>
+  </div>
+  <div class="assign-grid" id="assign-grid">
+
+    <div class="assign-card" data-subj="math">
+      <div class="assign-top"><span class="assign-emoji">🧪</span><span class="assign-subject" style="color:var(--green);border-color:var(--green-b);background:var(--green-bg)">數學 · 小1-2</span></div>
+      <div class="assign-title">借位實驗室</div>
+      <div class="assign-desc">退位減法概念視覺化，幫助初學者建立心像。</div>
+      <div class="assign-meta"><span class="assign-tag">退位減法</span><span class="assign-tag">視覺化</span></div>
+      <div class="assign-footer"><span class="assign-url">vocal-twilight-ad0dc6.netlify.app</span><button class="copy-btn" onclick="copyUrl(this,'https://vocal-twilight-ad0dc6.netlify.app/')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="math">
+      <div class="assign-top"><span class="assign-emoji">🏁</span><span class="assign-subject" style="color:var(--green);border-color:var(--green-b);background:var(--green-bg)">數學 · 小1-3</span></div>
+      <div class="assign-title">加減法挑戰賽</div>
+      <div class="assign-desc">100 題計時競速，含老師後台、排行榜。三關卡設計。</div>
+      <div class="assign-meta"><span class="assign-tag">加法</span><span class="assign-tag">減法</span><span class="assign-tag">排行榜</span></div>
+      <div class="assign-footer"><span class="assign-url">qian0307.github.io/addtion-subtraction-question</span><button class="copy-btn" onclick="copyUrl(this,'https://qian0307.github.io/addtion-subtraction-question/')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="math">
+      <div class="assign-top"><span class="assign-emoji">⚔️</span><span class="assign-subject" style="color:var(--green);border-color:var(--green-b);background:var(--green-bg)">數學 · 小2-4</span></div>
+      <div class="assign-title">Math RPG Arithmia</div>
+      <div class="assign-desc">三位數加減法 RPG，打怪升等，含成就、每日挑戰、排行榜。</div>
+      <div class="assign-meta"><span class="assign-tag">三位數加減</span><span class="assign-tag">RPG</span></div>
+      <div class="assign-footer"><span class="assign-url">qian0307.github.io/2026-3-29</span><button class="copy-btn" onclick="copyUrl(this,'https://qian0307.github.io/2026-3-29/')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="math">
+      <div class="assign-top"><span class="assign-emoji">🔬</span><span class="assign-subject" style="color:var(--green);border-color:var(--green-b);background:var(--green-bg)">數學 · 小3-5</span></div>
+      <div class="assign-title">質因數分解遊戲</div>
+      <div class="assign-desc">點選質數拼出目標數字，連對計分，視覺化分解過程。</div>
+      <div class="assign-meta"><span class="assign-tag">質因數</span><span class="assign-tag">數論</span></div>
+      <div class="assign-footer"><span class="assign-url">qian0307.github.io/PrimeFactorization</span><button class="copy-btn" onclick="copyUrl(this,'https://qian0307.github.io/PrimeFactorization/')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="math">
+      <div class="assign-top"><span class="assign-emoji">📐</span><span class="assign-subject" style="color:var(--green);border-color:var(--green-b);background:var(--green-bg)">數學 · 小5</span></div>
+      <div class="assign-title">整數與小數的除法</div>
+      <div class="assign-desc">4 大單元教學 + 50 題練習，包含填充、選擇、應用、挑戰題。</div>
+      <div class="assign-meta"><span class="assign-tag">除法</span><span class="assign-tag">小數</span><span class="assign-tag">分數轉換</span></div>
+      <div class="assign-footer"><span class="assign-url">qian0307.github.io/0417math</span><button class="copy-btn" onclick="copyUrl(this,'https://qian0307.github.io/0417math/')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="eng">
+      <div class="assign-top"><span class="assign-emoji">🐉</span><span class="assign-subject" style="color:var(--blue);border-color:var(--blue-b);background:var(--blue-bg)">英文 · 小1-3</span></div>
+      <div class="assign-title">Number Quest RPG</div>
+      <div class="assign-desc">5 章節 35+ 關卡，英文數字 1~1億，RPG 打怪制。</div>
+      <div class="assign-meta"><span class="assign-tag">英文數字</span><span class="assign-tag">RPG</span></div>
+      <div class="assign-footer"><span class="assign-url">qian0307.github.io/English_NunberQuestRPG</span><button class="copy-btn" onclick="copyUrl(this,'https://qian0307.github.io/English_NunberQuestRPG/')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="eng">
+      <div class="assign-top"><span class="assign-emoji">🎧</span><span class="assign-subject" style="color:var(--blue);border-color:var(--blue-b);background:var(--blue-bg)">英文 · 小2-6</span></div>
+      <div class="assign-title">英文數字全能訓練</div>
+      <div class="assign-desc">6 難度 × 4 題型（拼寫/聽寫/選擇/聽力），自動升降級。</div>
+      <div class="assign-meta"><span class="assign-tag">6難度</span><span class="assign-tag">聽寫</span><span class="assign-tag">TTS</span></div>
+      <div class="assign-footer"><span class="assign-url">qian0307.github.io/0414English</span><button class="copy-btn" onclick="copyUrl(this,'https://qian0307.github.io/0414English/')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="eng">
+      <div class="assign-top"><span class="assign-emoji">🔦</span><span class="assign-subject" style="color:var(--blue);border-color:var(--blue-b);background:var(--blue-bg)">英文 · 小3-5</span></div>
+      <div class="assign-title">Magic Escape 魔法圖書館</div>
+      <div class="assign-desc">手電筒探索密室，解 4 關英文謎題（單字/閱讀/配對/謎語）。</div>
+      <div class="assign-meta"><span class="assign-tag">英文閱讀</span><span class="assign-tag">密室逃脫</span></div>
+      <div class="assign-footer"><span class="assign-url">qian0307.github.io/game</span><button class="copy-btn" onclick="copyUrl(this,'https://qian0307.github.io/game/')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="eng">
+      <div class="assign-top"><span class="assign-emoji">🧩</span><span class="assign-subject" style="color:var(--blue);border-color:var(--blue-b);background:var(--blue-bg)">英文 · 小4-6</span></div>
+      <div class="assign-title">Sentence Builder（班級活動）</div>
+      <div class="assign-desc">老師廣播單字，全班即時造句，適合課堂活動使用。</div>
+      <div class="assign-meta"><span class="assign-tag">造句</span><span class="assign-tag">即時互動</span><span class="assign-tag">班級</span></div>
+      <div class="assign-footer"><span class="assign-url">sentence-builder-production.up.railway.app/student.html</span><button class="copy-btn" onclick="copyUrl(this,'https://sentence-builder-production.up.railway.app/student.html')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="chi">
+      <div class="assign-top"><span class="assign-emoji">✨</span><span class="assign-subject" style="color:var(--amber);border-color:var(--amber-b);background:var(--amber-bg)">國語文 · 小1-2</span></div>
+      <div class="assign-title">文字魔法學院</div>
+      <div class="assign-desc">描紅→默寫 + 聽注音→寫字，38 個詞語解封任務。</div>
+      <div class="assign-meta"><span class="assign-tag">描紅</span><span class="assign-tag">聽寫</span><span class="assign-tag">38詞語</span></div>
+      <div class="assign-footer"><span class="assign-url">magic-words-pink.vercel.app</span><button class="copy-btn" onclick="copyUrl(this,'https://magic-words-pink.vercel.app/')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="chi">
+      <div class="assign-top"><span class="assign-emoji">📜</span><span class="assign-subject" style="color:var(--amber);border-color:var(--amber-b);background:var(--amber-bg)">國語文 · 小3-4</span></div>
+      <div class="assign-title">成語解鎖任務</div>
+      <div class="assign-desc">段落漸進解鎖，回答理解題才能繼續，最後完成 200 字摘要。</div>
+      <div class="assign-meta"><span class="assign-tag">成語</span><span class="assign-tag">閱讀解鎖</span><span class="assign-tag">摘要</span></div>
+      <div class="assign-footer"><span class="assign-url">qian0307.github.io/-</span><button class="copy-btn" onclick="copyUrl(this,'https://qian0307.github.io/-/')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="det">
+      <div class="assign-top"><span class="assign-emoji">🏆</span><span class="assign-subject" style="color:var(--purple);border-color:rgba(155,110,243,0.3);background:var(--purple-bg)">偵探 · 小5-6 · 案件#005</span></div>
+      <div class="assign-title">陽光小學偵探社：消失的獎盃</div>
+      <div class="assign-desc">10 條線索、邏輯推理 + 時間計算 + 論證寫作。高度整合型任務。</div>
+      <div class="assign-meta"><span class="assign-tag">推理</span><span class="assign-tag">時間計算</span><span class="assign-tag">論證寫作</span></div>
+      <div class="assign-footer"><span class="assign-url">qian0307.github.io/0507story</span><button class="copy-btn" onclick="copyUrl(this,'https://qian0307.github.io/0507story/')">複製連結</button></div>
+    </div>
+
+    <div class="assign-card" data-subj="det" style="border-color:rgba(155,110,243,0.25);">
+      <div class="assign-top"><span class="assign-emoji">📚</span><span class="assign-subject" style="color:var(--purple);border-color:rgba(155,110,243,0.3);background:var(--purple-bg)">偵探 · 小5-6 · 案件#006 🆕</span></div>
+      <div class="assign-title">陽光小學偵探社：圖書館的密碼</div>
+      <div class="assign-desc">密碼破解 + 步行時間計算 + 閱讀分析，8 條線索，新案件！</div>
+      <div class="assign-meta"><span class="assign-tag">密碼</span><span class="assign-tag">距離計算</span><span class="assign-tag">跨科整合</span></div>
+      <div class="assign-footer"><span class="assign-url">detective-case006.html</span><button class="copy-btn" onclick="copyUrl(this,'detective-case006.html')">複製連結</button></div>
+    </div>
+
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+function switchView(id, el) {
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('view-' + id).classList.add('active');
+}
+
+function showStudent(name, grade) {
+  const data = {
+    '小明': { grade:'小三', math:[3,5,['借位實驗室✓','加減法挑戰賽✓','Math RPG Arithmia✓','質因數分解✗','除法教學✗']], eng:[2,7,['Number Quest RPG✓','數字Quiz✗','數字全能訓練✓','Magic Escape✗','幽靈計畫✗','Sentence Builder✗']], chi:[0,5,['文字魔法學院✗','國文樂園✗','語詞練習✗','成語解鎖✗','閱讀小天才✗']], det:[0,2,['案件#005✗','案件#006✗']] },
+    '小華': { grade:'小五', math:[5,5,['借位實驗室✓','加減法挑戰賽✓','Math RPG✓','質因數分解✓','除法教學✓']], eng:[6,7,['Number Quest✓','數字Quiz✓','數字全能訓練✓','Magic Escape✓','幽靈計畫✓','Sentence Builder✓']], chi:[3,5,['文字魔法學院✓','國文樂園✓','語詞練習✓','成語解鎖✗','閱讀小天才✗']], det:[2,2,['案件#005✓','案件#006✓']] },
+    '小玲': { grade:'小二', math:[2,3,['借位實驗室✓','加減法挑戰賽✓','Math RPG✗']], eng:[3,4,['Number Quest RPG✓','數字Quiz✓','數字全能訓練✓','Magic Escape✗']], chi:[0,4,['文字魔法學院✗','國文樂園✗','語詞練習✗','成語解鎖✗']], det:[0,0,[]] },
+    '阿智': { grade:'小四', math:[2,4,['借位實驗室✓','加減法挑戰賽✓','Math RPG✗','質因數分解✗']], eng:[0,5,['Number Quest✗','數字Quiz✗','數字全能訓練✗','Magic Escape✗','幽靈計畫✗']], chi:[0,5,['文字魔法學院✗','國文樂園✗','語詞練習✗','成語解鎖✗','閱讀小天才✗']], det:[0,2,['案件#005✗','案件#006✗']] },
+    '小安': { grade:'小六', math:[5,5,['借位實驗室✓','加減法挑戰賽✓','Math RPG✓','質因數分解✓','除法教學✓']], eng:[7,7,['Number Quest✓','數字Quiz✓','數字全能訓練✓','Magic Escape✓','幽靈計畫✓','Sentence Builder✓','幽靈密室✓']], chi:[5,5,['文字魔法學院✓','國文樂園✓','語詞練習✓','成語解鎖✓','閱讀小天才✓']], det:[2,2,['案件#005✓','案件#006✓']] },
+  };
+  const d = data[name] || data['小明'];
+  document.getElementById('stu-name').textContent = name;
+  document.getElementById('stu-meta').textContent = `年級：${grade} · 學號：STU00${Object.keys(data).indexOf(name)+1}`;
+
+  const subjects = ['math','eng','chi','det'];
+  const colors = ['var(--green)','var(--blue)','var(--amber)','var(--purple)'];
+  subjects.forEach((s,i) => {
+    const [done, total, pills] = d[s];
+    const pct = total > 0 ? Math.round(done/total*100) : 0;
+    document.getElementById(s+'-pct').textContent = `${done}/${total} (${pct}%)`;
+    document.getElementById(s+'-bar').style.width = pct+'%';
+    const pillEl = document.getElementById(s+'-pills');
+    if (pills && pills.length) {
+      pillEl.innerHTML = pills.map(p => {
+        const done = p.endsWith('✓');
+        const label = p.replace(/[✓✗]/,'');
+        return `<span class="r-pill ${done?'done':'todo'}">${done?'✓':'○'} ${label}</span>`;
+      }).join('');
+    } else {
+      pillEl.innerHTML = '<span style="font-size:0.65rem;color:var(--t3)">此年級無對應資源</span>';
+    }
+  });
+
+  switchView('student-detail', null);
+}
+
+function filterSubject(subj) {
+  switchView('assign', null);
+  filterSubjectUI(subj, document.querySelector(`.filter-chip[data-f="${subj}"]`));
+}
+
+function filterSubjectUI(subj, btn) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.assign-card').forEach(c => {
+    c.style.display = (subj === 'all' || c.dataset.subj === subj) ? '' : 'none';
+  });
+}
+
+function copyUrl(btn, url) {
+  navigator.clipboard.writeText(url).then(() => {
+    btn.textContent = '已複製 ✓';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '複製連結'; btn.classList.remove('copied'); }, 2000);
+  }).catch(() => {
+    btn.textContent = url.slice(0,20)+'…';
+  });
+}
+</script>
+</body>
+</html>
